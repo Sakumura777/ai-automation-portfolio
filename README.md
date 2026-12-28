@@ -16,9 +16,11 @@ Practical n8n workflows for lead routing and daily briefings — each demo ships
 
 1. Open your n8n instance → `...` → **Import from File**.
 2. Pick a `*.workflow.json` from `demos/`.
-3. Click **Execute Workflow** — sample data is built in, no API key needed.
+3. Click **Execute Workflow** — no API key needed. Demo 02 ships with built-in fictional sample data (pinData); Demo 01 fetches a public RSS feed live, so it needs internet access.
 
-打开 n8n → 右上角 `...` → **Import from File** → 选择任一 `*.workflow.json` → **Execute Workflow**。内置虚构测试数据，无需任何 API Key。
+打开 n8n → 右上角 `...` → **Import from File** → 选择任一 `*.workflow.json` → **Execute Workflow**，无需任何 API Key。演示02 内置虚构测试数据（pinData）；演示01 实时抓取公开 RSS，需要联网。
+
+> Status note / 状态说明：两个工作流已通过本地代码逻辑测试（虚构数据），尚未在真实 n8n 实例中完成导入实测，实测完成后更新本说明。Workflow logic has been tested locally with sample data; a live n8n import test is still pending.
 
 ## Scope & boundaries / 服务范围与边界
 
