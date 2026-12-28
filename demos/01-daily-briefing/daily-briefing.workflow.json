@@ -1,0 +1,235 @@
+{
+  "name": "演示01-每日经营资讯简报",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "d4206f0b-d2ce-4db9-8ae2-7d3f471b3afb",
+      "name": "手动触发（演示）",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "87a2f3b0-144a-45c6-82a0-60a72875e96b",
+      "name": "定时触发（每天08:00）",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rssUrl",
+              "name": "rssUrl",
+              "value": "https://hnrss.org/frontpage",
+              "type": "string"
+            },
+            {
+              "id": "keywords",
+              "name": "keywords",
+              "value": "AI,automation,电商,运营",
+              "type": "string"
+            },
+            {
+              "id": "maxItems",
+              "name": "maxItems",
+              "value": 10,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9e5e4852-4eb5-4c62-aa66-357dcedaf8d5",
+      "name": "配置",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        400
+      ],
+      "notes": "把 rssUrl 换成客户授权的公开 RSS；keywords 逗号分隔。"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.rssUrl }}",
+        "options": {}
+      },
+      "id": "441a1b6b-9c4a-4058-bb72-f2f553c9d480",
+      "name": "读取RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 清洗 RSS 条目：去 HTML、去重、按关键词打分、截断\nconst cfg = $('配置').first().json;\nconst keywords = String(cfg.keywords || '').split(',').map(s => s.trim()).filter(Boolean);\nconst maxItems = Number(cfg.maxItems || 10);\nconst seen = new Set();\nconst strip = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();\nconst out = [];\nfor (const item of $input.all()) {\n  const j = item.json;\n  const title = strip(j.title);\n  const link = j.link || j.guid || '';\n  if (!title || seen.has(link || title)) continue;\n  seen.add(link || title);\n  const summary = strip(j.contentSnippet || j.content || j.summary || '').slice(0, 300);\n  let score = 0;\n  for (const k of keywords) if ((title + summary).toLowerCase().includes(k.toLowerCase())) score += 1;\n  out.push({ json: { title, link, summary, pubDate: j.pubDate || j.isoDate || '', score } });\n}\nout.sort((a, b) => b.json.score - a.json.score);\nreturn out.slice(0, maxItems);"
+      },
+      "id": "5b465710-daf5-4dce-9745-1c2044542aed",
+      "name": "清洗去重打分",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 生成 Markdown 简报。\n// 默认用本地抽取式摘要，开箱可跑；接入大模型时，把本节点替换为\n// HTTP Request / OpenAI 节点，提示词见输出字段 aiPrompt，密钥用 n8n 凭据管理，切勿写死在节点里。\nconst items = $input.all().map(i => i.json);\nconst date = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' });\nconst lines = [`# 每日简报 ${date}`, '', `共 ${items.length} 条（按关键词相关度排序）`, ''];\nitems.forEach((it, idx) => {\n  lines.push(`## ${idx + 1}. ${it.title}`);\n  if (it.pubDate) lines.push(`- 时间：${it.pubDate}`);\n  if (it.summary) lines.push(`- 摘要：${it.summary}`);\n  if (it.link) lines.push(`- 来源：${it.link}`);\n  lines.push('');\n});\nconst markdown = lines.join('\\n');\nconst aiPrompt = '你是经营简报助手。根据以下资讯条目，用中文输出：1) 今日3个最重要变化；2) 对小商家/运营的行动建议；3) 需要人工复核的不确定信息。不要编造条目之外的事实。\\n\\n' +\n  items.map((it, i) => `${i + 1}. ${it.title}｜${it.summary}｜${it.link}`).join('\\n');\nreturn [{ json: { date, count: items.length, markdown, aiPrompt } }];"
+      },
+      "id": "0ac569a4-1f14-45d1-8cd6-b2a437d430c0",
+      "name": "生成Markdown简报",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        400
+      ],
+      "notes": "AI 摘要占位：默认本地摘要；接大模型时用 aiPrompt 字段调用客户自有合规模型账号。"
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_FROM_EMAIL@example.com",
+        "toEmail": "YOUR_TO_EMAIL@example.com",
+        "subject": "=每日简报 {{ $json.date }}",
+        "emailFormat": "text",
+        "text": "={{ $json.markdown }}",
+        "options": {}
+      },
+      "id": "cfaf3956-0334-4d3d-a542-201b96544da4",
+      "name": "发送邮件（占位，默认禁用）",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        300
+      ],
+      "disabled": true,
+      "notes": "启用前在 n8n 凭据中新建 SMTP 凭据并绑定本节点，改掉占位邮箱。"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_WEBHOOK_URL.example.com/briefing",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ date: $json.date, markdown: $json.markdown }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "9ae05c9c-18eb-445a-9012-ee25d31e8282",
+      "name": "推送Webhook（占位，默认禁用）",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        520
+      ],
+      "disabled": true,
+      "notes": "可换成企业微信/飞书/Slack 的 Webhook 地址；密钥放凭据或环境变量，不要写死。"
+    }
+  ],
+  "connections": {
+    "手动触发（演示）": {
+      "main": [
+        [
+          {
+            "node": "配置",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "定时触发（每天08:00）": {
+      "main": [
+        [
+          {
+            "node": "配置",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "配置": {
+      "main": [
+        [
+          {
+            "node": "读取RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "读取RSS": {
+      "main": [
+        [
+          {
+            "node": "清洗去重打分",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "清洗去重打分": {
+      "main": [
+        [
+          {
+            "node": "生成Markdown简报",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "生成Markdown简报": {
+      "main": [
+        [
+          {
+            "node": "发送邮件（占位，默认禁用）",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "推送Webhook（占位，默认禁用）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
