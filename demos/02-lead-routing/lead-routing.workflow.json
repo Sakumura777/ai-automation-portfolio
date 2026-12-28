@@ -33,35 +33,124 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict"
-          },
-          "conditions": [
+        "rules": {
+          "values": [
             {
-              "id": "c1",
-              "leftValue": "={{ $json.tier }}",
-              "rightValue": "高优先",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "c-high",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "高优先",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "high_priority"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "c-mid",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "中优先",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "normal_mid"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "c-low",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "低优先",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "normal_low"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "m1",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "重复",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "m2",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "待人工核对",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "manual_review"
             }
-          ],
-          "combinator": "and"
+          ]
         },
-        "options": {}
+        "options": {
+          "fallbackOutput": "none"
+        }
       },
       "id": "e35c6b36-15f3-42fd-bc01-19d4959681b1",
-      "name": "是否高优先",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "name": "按等级分流",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
       "position": [
         680,
         400
-      ]
+      ],
+      "notes": "四路分流：高优先→通知；中/低优先→常规入表；重复/待人工核对→人工核对清单，不进待跟进表。"
     },
     {
       "parameters": {
@@ -171,6 +260,61 @@
       ],
       "disabled": true,
       "notes": "换成企业微信/飞书/Slack Webhook；密钥放凭据管理。"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "status",
+              "name": "crmStatus",
+              "value": "待人工核对",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "includeOtherFields": true
+        }
+      },
+      "id": "20ad50c3-dc0f-49c2-bc59-de172368e731",
+      "name": "人工核对清单内容",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        900,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "人工核对清单",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "ac8886bf-45d5-4293-9711-405fb5476b2f",
+      "name": "写入人工核对清单（占位，默认禁用）",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        740
+      ],
+      "disabled": true,
+      "notes": "重复与待人工核对线索单独入此清单人工处理，不进「待跟进」线索表。启用前绑定 Google 凭据并填真实表格 ID。"
     }
   ],
   "connections": {
@@ -189,25 +333,7 @@
       "main": [
         [
           {
-            "node": "是否高优先",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "是否高优先": {
-      "main": [
-        [
-          {
-            "node": "高优先通知内容",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "常规入表内容",
+            "node": "按等级分流",
             "type": "main",
             "index": 0
           }
@@ -230,6 +356,49 @@
         [
           {
             "node": "写入表格（占位，默认禁用）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "按等级分流": {
+      "main": [
+        [
+          {
+            "node": "高优先通知内容",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "常规入表内容",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "常规入表内容",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "人工核对清单内容",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "人工核对清单内容": {
+      "main": [
+        [
+          {
+            "node": "写入人工核对清单（占位，默认禁用）",
             "type": "main",
             "index": 0
           }
