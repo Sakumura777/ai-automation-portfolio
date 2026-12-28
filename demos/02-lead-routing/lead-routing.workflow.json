@@ -1,0 +1,262 @@
+{
+  "name": "演示02-线索整理跟进",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake-demo",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "9e2486cb-f04a-4a22-a0d9-43780da84518",
+      "name": "Webhook接收线索",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        400
+      ],
+      "notes": "演示路径 lead-intake-demo；生产环境改随机路径并加鉴权。"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 线索清洗、校验、批内去重、打分分级\n// 入参示例见 README。生产环境去重应查 CRM/表格中已有记录，本演示只做批内去重并生成 dedupeKey。\nconst rows = $input.all().map(i => i.json.body || i.json);\nconst seen = new Set();\nconst out = [];\nconst clean = s => String(s ?? '').trim().replace(/\\s+/g, ' ');\nfor (const r of rows) {\n  const name = clean(r.name);\n  const phone = clean(r.phone).replace(/[^\\d+]/g, '');\n  const email = clean(r.email).toLowerCase();\n  const need = clean(r.need || r.message);\n  const budget = Number(String(r.budget ?? '').replace(/[^\\d.]/g, '')) || 0;\n  const source = clean(r.source || 'unknown');\n  const dedupeKey = phone || email || `${name}|${need}`;\n  const errors = [];\n  if (!name) errors.push('缺姓名');\n  if (!phone && !email) errors.push('缺联系方式');\n  if (email && !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) errors.push('邮箱格式异常');\n  const duplicate = seen.has(dedupeKey);\n  seen.add(dedupeKey);\n\n  let score = 0;\n  if (budget >= 2000) score += 40; else if (budget >= 1000) score += 30; else if (budget >= 500) score += 20; else if (budget > 0) score += 10;\n  if (need.length >= 20) score += 25; else if (need.length >= 8) score += 15; else if (need) score += 5;\n  if (phone && email) score += 15; else if (phone || email) score += 10;\n  if (['referral', '转介绍', '老客户'].includes(source)) score += 20;\n  else if (['website', '官网', '表单'].includes(source)) score += 10;\n  if (errors.length) score = Math.min(score, 30);\n\n  const tier = duplicate ? '重复' : errors.length ? '待人工核对' : score >= 70 ? '高优先' : score >= 45 ? '中优先' : '低优先';\n  out.push({ json: {\n    name, phone, email, need, budget, source, dedupeKey, duplicate,\n    score, tier, errors,\n    followUpDraft: `您好${name ? '，' + name : ''}，收到您关于「${need || '自动化需求'}」的咨询。我们先确认现有工具和期望输出，再给固定范围报价，方便约个10分钟沟通吗？`,\n    receivedAt: new Date().toISOString(),\n  }});\n}\nreturn out;"
+      },
+      "id": "166218bb-4c70-46b0-86b2-aed28ef33663",
+      "name": "清洗去重打分",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.tier }}",
+              "rightValue": "高优先",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e35c6b36-15f3-42fd-bc01-19d4959681b1",
+      "name": "是否高优先",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "channel",
+              "name": "notifyChannel",
+              "value": "YOUR_NOTIFY_CHANNEL",
+              "type": "string"
+            },
+            {
+              "id": "text",
+              "name": "notifyText",
+              "value": "=[高优先线索] {{ $json.name }} 预算{{ $json.budget }} 需求：{{ $json.need }} 建议话术：{{ $json.followUpDraft }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "includeOtherFields": true
+        }
+      },
+      "id": "458ae486-98e7-4d06-9ed9-3012a764aabb",
+      "name": "高优先通知内容",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "status",
+              "name": "crmStatus",
+              "value": "待跟进",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "includeOtherFields": true
+        }
+      },
+      "id": "b38efc49-ea93-4b87-bf60-4f7e0e05951c",
+      "name": "常规入表内容",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        900,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "线索表",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "3e207a20-7210-4bf4-917b-99ece7fb6333",
+      "name": "写入表格（占位，默认禁用）",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        520
+      ],
+      "disabled": true,
+      "notes": "启用前绑定 Google 凭据并填真实表格 ID；也可换 Airtable/飞书多维表格/数据库节点。"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_WEBHOOK_URL.example.com/lead-alert",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.notifyText }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "ffea5b79-eb68-4955-bc65-afa59ae8457a",
+      "name": "发送通知（占位，默认禁用）",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        300
+      ],
+      "disabled": true,
+      "notes": "换成企业微信/飞书/Slack Webhook；密钥放凭据管理。"
+    }
+  ],
+  "connections": {
+    "Webhook接收线索": {
+      "main": [
+        [
+          {
+            "node": "清洗去重打分",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "清洗去重打分": {
+      "main": [
+        [
+          {
+            "node": "是否高优先",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "是否高优先": {
+      "main": [
+        [
+          {
+            "node": "高优先通知内容",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "常规入表内容",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "高优先通知内容": {
+      "main": [
+        [
+          {
+            "node": "发送通知（占位，默认禁用）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "常规入表内容": {
+      "main": [
+        [
+          {
+            "node": "写入表格（占位，默认禁用）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {
+    "Webhook接收线索": [
+      {
+        "json": {
+          "body": {
+            "name": "演示客户",
+            "phone": "13800000000",
+            "email": "demo@example.com",
+            "need": "想把表单线索自动整理到表格并提醒跟进",
+            "budget": 1500,
+            "source": "官网"
+          }
+        }
+      }
+    ]
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
