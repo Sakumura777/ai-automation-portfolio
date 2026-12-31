@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORGE Studio — Strength & Conditioning</title>
+<meta name="description" content="FORGE is a premium small-group strength studio. Book a free trial session today.">
+<style>
+  :root{
+    --bg:#0b0b0f; --bg2:#121218; --card:#16161e; --line:#26262f;
+    --text:#f2f0ea; --muted:#a7a5ad; --gold:#d8a24a; --gold2:#f0c169;
+    --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;line-height:1.6}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+  /* Header */
+  header{position:sticky;top:0;z-index:50;background:rgba(11,11,15,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .logo{font-size:22px;font-weight:800;letter-spacing:3px}
+  .logo span{color:var(--gold)}
+  .nav-links{display:flex;gap:28px;font-size:14px;color:var(--muted)}
+  .nav-links a:hover{color:var(--text)}
+  .btn{display:inline-block;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#14100a;font-weight:700;padding:11px 24px;border-radius:999px;font-size:14px;border:none;cursor:pointer;transition:transform .15s ease, box-shadow .15s ease}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(216,162,74,.35)}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--gold);box-shadow:none}
+  @media(max-width:640px){.nav-links{display:none}}
+
+  /* Hero */
+  .hero{position:relative;overflow:hidden;padding:96px 0 84px;background:
+    radial-gradient(700px 380px at 85% -10%, rgba(216,162,74,.20), transparent 60%),
+    radial-gradient(600px 400px at -10% 110%, rgba(90,60,180,.16), transparent 60%),
+    linear-gradient(180deg,#0d0d13, var(--bg))}
+  .hero .kicker{color:var(--gold);letter-spacing:4px;font-size:12px;font-weight:700;text-transform:uppercase}
+  .hero h1{font-size:clamp(38px,6vw,64px);line-height:1.08;font-weight:800;margin:18px 0 20px;max-width:720px}
+  .hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);font-size:18px;max-width:560px;margin-bottom:34px}
+  .hero-cta{display:flex;gap:14px;flex-wrap:wrap}
+  .hero-stats{display:flex;gap:44px;margin-top:56px;flex-wrap:wrap}
+  .hero-stats div b{display:block;font-size:28px;color:var(--text)}
+  .hero-stats div span{font-size:13px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+
+  /* Sections */
+  section{padding:80px 0}
+  .sec-head{text-align:center;max-width:620px;margin:0 auto 48px}
+  .sec-head h2{font-size:clamp(28px,4vw,38px);font-weight:800;margin-bottom:12px}
+  .sec-head p{color:var(--muted)}
+  .gold-line{width:56px;height:3px;background:linear-gradient(90deg,var(--gold),var(--gold2));margin:0 auto 18px;border-radius:2px}
+
+  /* Programs */
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  @media(max-width:860px){.grid3{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:30px 26px;transition:border-color .2s ease, transform .2s ease}
+  .card:hover{border-color:var(--gold);transform:translateY(-3px)}
+  .card .icon{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,rgba(216,162,74,.22),rgba(216,162,74,.06));display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+  .card h3{font-size:19px;margin-bottom:8px}
+  .card p{color:var(--muted);font-size:15px}
+  .card .meta{margin-top:16px;font-size:13px;color:var(--gold);letter-spacing:.5px}
+
+  /* Schedule */
+  .schedule{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{padding:14px 12px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--gold);font-size:12px;letter-spacing:2px;text-transform:uppercase}
+  td{color:var(--muted)}
+  td:first-child{color:var(--text);font-weight:600}
+  tr:hover td{background:rgba(216,162,74,.04)}
+  .table-scroll{overflow-x:auto}
+
+  /* Pricing */
+  .price-card{text-align:center;position:relative}
+  .price-card .amount{font-size:42px;font-weight:800;margin:12px 0 4px}
+  .price-card .amount small{font-size:15px;color:var(--muted);font-weight:400}
+  .price-card ul{list-style:none;margin:20px 0 26px;color:var(--muted);font-size:15px}
+  .price-card ul li{padding:6px 0}
+  .price-card ul li::before{content:"✓";color:var(--gold);margin-right:8px;font-weight:700}
+  .price-card.featured{border-color:var(--gold);background:linear-gradient(180deg,rgba(216,162,74,.10),var(--card))}
+  .badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--gold),var(--gold2));color:#14100a;font-size:12px;font-weight:800;letter-spacing:1px;padding:5px 14px;border-radius:999px}
+
+  /* Booking */
+  .booking{background:radial-gradient(600px 300px at 50% 0%, rgba(216,162,74,.12), transparent 65%), var(--bg)}
+  .book-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:44px;align-items:start}
+  @media(max-width:860px){.book-grid{grid-template-columns:1fr}}
+  .book-info h2{font-size:32px;font-weight:800;margin-bottom:14px}
+  .book-info p{color:var(--muted);margin-bottom:22px}
+  .book-info ul{list-style:none;color:var(--muted);font-size:15px}
+  .book-info ul li{padding:7px 0}
+  .book-info ul li::before{content:"—";color:var(--gold);margin-right:10px}
+  form{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:30px 28px}
+  label{display:block;font-size:13px;letter-spacing:.5px;color:var(--muted);margin:16px 0 7px;text-transform:uppercase}
+  label:first-of-type{margin-top:0}
+  input,select,textarea{width:100%;background:#0e0e13;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:12px 14px;font-size:15px;font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:520px){.form-row{grid-template-columns:1fr}}
+  form .btn{width:100%;margin-top:22px;padding:14px;font-size:15px}
+  .form-note{font-size:13px;color:var(--muted);text-align:center;margin-top:14px}
+  .success{display:none;background:rgba(74,180,110,.12);border:1px solid rgba(74,180,110,.45);color:#8fe0ab;border-radius:9px;padding:14px 16px;margin-top:18px;font-size:14px;text-align:center}
+
+  footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-size:14px}
+  .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo">FORGE<span>.</span></div>
+    <nav class="nav-links">
+      <a href="#programs">Programs</a>
+      <a href="#schedule">Schedule</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#book">Book a Trial</a>
+    </nav>
+    <a class="btn" href="#book">Free Trial</a>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="kicker">Small-Group Strength Studio</div>
+    <h1>Stronger every week.<br><em>Coached, not crowded.</em></h1>
+    <p>Max 8 people per session, a coach watching every rep, and a program that adapts to you. Your first session is free — no card, no commitment.</p>
+    <div class="hero-cta">
+      <a class="btn" href="#book">Book Your Free Session</a>
+      <a class="btn ghost" href="#programs">See Programs</a>
+    </div>
+    <div class="hero-stats">
+      <div><b>8</b><span>Max per class</span></div>
+      <div><b>450+</b><span>Active members</span></div>
+      <div><b>12</b><span>Expert coaches</span></div>
+      <div><b>4.9★</b><span>Member rating</span></div>
+    </div>
+  </div>
+</div>
+
+<section id="programs">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="gold-line"></div>
+      <h2>Programs built around you</h2>
+      <p>Pick a track — every program includes coaching, progress tracking, and nutrition basics.</p>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <div class="icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#d8a24a" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>
+        </div>
+        <h3>Strength Foundations</h3>
+        <p>Learn the big lifts safely — squat, deadlift, press — with form checks every set. Perfect if you're starting out or returning after a break.</p>
+        <div class="meta">60 MIN · ALL LEVELS</div>
+      </div>
+      <div class="card">
+        <div class="icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#d8a24a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>
+        </div>
+        <h3>Conditioning Circuit</h3>
+        <p>High-energy intervals mixing sled pushes, ropes, and bodyweight work. Burn hard, recover smart, leave with energy — not exhaustion.</p>
+        <div class="meta">45 MIN · INTERMEDIATE+</div>
+      </div>
+      <div class="card">
+        <div class="icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#d8a24a" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+        </div>
+        <h3>1-on-1 Coaching</h3>
+        <p>A fully personal program: assessment, custom training plan, and weekly check-ins with your coach. Fastest route to a specific goal.</p>
+        <div class="meta">FLEXIBLE · BY GOAL</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="schedule" id="schedule">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="gold-line"></div>
+      <h2>Weekly schedule</h2>
+      <p>Morning and evening slots, seven days a week. Book up to 7 days ahead.</p>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <tr><th>Class</th><th>Mon–Fri</th><th>Saturday</th><th>Sunday</th></tr>
+        <tr><td>Strength Foundations</td><td>06:30 · 12:15 · 18:30</td><td>09:00 · 11:00</td><td>10:00</td></tr>
+        <tr><td>Conditioning Circuit</td><td>07:30 · 17:30 · 19:30</td><td>08:00 · 12:00</td><td>11:00</td></tr>
+        <tr><td>Open Gym (coached)</td><td>08:30 – 21:00</td><td>08:00 – 18:00</td><td>09:00 – 14:00</td></tr>
+        <tr><td>1-on-1 Coaching</td><td>By appointment</td><td>By appointment</td><td>By appointment</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="gold-line"></div>
+      <h2>Simple pricing</h2>
+      <p>No joining fee. Pause or cancel anytime with 30 days' notice.</p>
+    </div>
+    <div class="grid3">
+      <div class="card price-card">
+        <h3>Starter</h3>
+        <div class="amount">$49<small>/mo</small></div>
+        <ul>
+          <li>8 classes per month</li>
+          <li>Open gym access</li>
+          <li>Progress tracking app</li>
+        </ul>
+        <a class="btn ghost" href="#book">Start Free Trial</a>
+      </div>
+      <div class="card price-card featured">
+        <div class="badge">MOST POPULAR</div>
+        <h3>All-In</h3>
+        <div class="amount">$89<small>/mo</small></div>
+        <ul>
+          <li>Unlimited classes</li>
+          <li>Open gym access</li>
+          <li>Monthly coach check-in</li>
+          <li>Nutrition basics guide</li>
+        </ul>
+        <a class="btn" href="#book">Start Free Trial</a>
+      </div>
+      <div class="card price-card">
+        <h3>Personal</h3>
+        <div class="amount">$199<small>/mo</small></div>
+        <ul>
+          <li>Everything in All-In</li>
+          <li>4 × 1-on-1 sessions</li>
+          <li>Custom meal framework</li>
+          <li>Priority booking</li>
+        </ul>
+        <a class="btn ghost" href="#book">Start Free Trial</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="booking" id="book">
+  <div class="wrap book-grid">
+    <div class="book-info">
+      <h2>Book your free trial session</h2>
+      <p>Tell us when you'd like to come in. We'll confirm by email within one business day and hold your spot.</p>
+      <ul>
+        <li>Full coached session — not a tour</li>
+        <li>Bring workout clothes and a water bottle</li>
+        <li>Showers and lockers on site</li>
+        <li>No card details, no sales pressure</li>
+      </ul>
+    </div>
+    <form id="bookForm" novalidate>
+      <label for="f-name">Full name</label>
+      <input id="f-name" type="text" placeholder="Alex Carter" required>
+      <div class="form-row">
+        <div>
+          <label for="f-email">Email</label>
+          <input id="f-email" type="email" placeholder="alex@example.com" required>
+        </div>
+        <div>
+          <label for="f-phone">Phone</label>
+          <input id="f-phone" type="tel" placeholder="+1 555 000 1234">
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label for="f-program">Program</label>
+          <select id="f-program">
+            <option>Strength Foundations</option>
+            <option>Conditioning Circuit</option>
+            <option>1-on-1 Coaching</option>
+            <option>Not sure yet</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-date">Preferred date</label>
+          <input id="f-date" type="date" required>
+        </div>
+      </div>
+      <label for="f-msg">Anything we should know? (injuries, goals…)</label>
+      <textarea id="f-msg" rows="3" placeholder="Optional"></textarea>
+      <button class="btn" type="submit">Request My Free Session</button>
+      <div class="form-note">We reply within one business day. No spam, ever.</div>
+      <div class="success" id="formSuccess">Thanks — your request is in. We'll email you shortly to confirm your session.</div>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div>FORGE Studio · 128 Ironworks Ave · Open 7 days</div>
+    <div>hello@forgestudio.example · (555) 010-2846</div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('bookForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = document.getElementById('f-name');
+    var email = document.getElementById('f-email');
+    var date = document.getElementById('f-date');
+    if (!name.value.trim() || !email.value.trim() || !date.value) {
+      alert('Please fill in your name, email, and a preferred date.');
+      return;
+    }
+    document.getElementById('formSuccess').style.display = 'block';
+    this.querySelector('button[type="submit"]').textContent = 'Request Sent ✓';
+  });
+</script>
+
+</body>
+</html>
